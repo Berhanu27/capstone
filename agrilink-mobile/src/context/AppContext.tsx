@@ -128,7 +128,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         farmerName: 'Admin Broadcast',
         farmerRegion: 'National',
         farmerVerified: true,
-        cropName: b.cropName,
+        cropName: b.cropName || 'Product',
         quantity: '1',
         unit: b.unit || 'unit',
         pricePerUnit: b.price,
@@ -144,7 +144,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setBroadcasts(broadcastRows.map((b, i) => ({
         id: `broadcast-${b.id}-${i}`,
-        cropName: b.cropName,
+        cropName: b.cropName || 'Product',
         price: b.price,
         unit: b.unit,
         note: b.note,
@@ -155,12 +155,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Convert broadcasts to market prices for dashboard display
       setMarketPrices(broadcastRows.map((b, i) => ({
         id: `market-${b.id}-${i}`,
-        cropName: b.cropName,
+        cropName: b.cropName || 'Product',
         averagePrice: b.price,
         unit: b.unit,
         region: b.note || 'National',
         market: 'Admin Broadcast',
-        updatedAt: safeDate(b.createdAt),
+        updatedAt: b.createdAt ? safeDate(b.createdAt) : new Date(),
       })));
 
       setListings([...broadcastListings, ...userListings]);
@@ -232,7 +232,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sellerName: r.sellerName,
         sellerPhone: r.sellerPhone,
         listingId: r.listingId ? String(r.listingId) : undefined,
-        cropName: r.cropName,
+        cropName: r.cropName || 'Product',
         requestedQuantity: r.requestedQuantity,
         unit: r.unit,
         offeredPrice: r.offeredPrice,

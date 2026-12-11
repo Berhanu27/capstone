@@ -6,10 +6,26 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../context/AppContext';
 import { getListingUploadPreset, uploadToCloudinary } from '../lib/cloudinary';
+import t from '../lib/i18n';
 
 export default function EditListingScreen({ route, navigation }: any) {
-  const { listing } = route.params;
-  const { currentUser, updateListing } = useApp();
+  const { listing } = route.params || {};
+  const { currentUser, updateListing, language } = useApp();
+  const tr = t[language];
+  
+  // Safety check - if listing is undefined, show error screen
+  if (!listing) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.inner}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Text style={styles.backText}>← {tr.back}</Text>
+          </TouchableOpacity>
+          <Text style={styles.errorText}>Listing not found</Text>
+        </View>
+      </View>
+    );
+  }
   
   const [cropName, setCropName] = useState(listing.cropName || '');
   const [quantity, setQuantity] = useState(listing.quantity || '');
@@ -41,7 +57,7 @@ export default function EditListingScreen({ route, navigation }: any) {
 
   const handleSubmit = async () => {
     if (!cropName.trim() || !quantity.trim() || !price.trim()) {
-      Alert.alert('Error', 'Crop name, quantity and price are required');
+      Alert.alert(tr.error, tr.cropQuantityPriceRequired);
       return;
     }
     if (!currentUser) return;
@@ -56,7 +72,7 @@ export default function EditListingScreen({ route, navigation }: any) {
       }
     } catch (error) {
       console.error('Listing image upload failed', error);
-      Alert.alert('Error', 'Image upload failed. Please try again.');
+      Alert.alert(tr.error, tr.imageUploadFailed);
       setLoading(false);
       return;
     }
@@ -75,9 +91,9 @@ export default function EditListingScreen({ route, navigation }: any) {
     setLoading(false);
 
     if (success) {
-      Alert.alert('Success', 'Listing updated!', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      Alert.alert(tr.success, tr.listingUpdated, [{ text: 'OK', onPress: () => navigation.goBack() }]);
     } else {
-      Alert.alert('Error', 'Failed to update listing. Please try again.');
+      Alert.alert(tr.error, tr.failedToUpdateListing);
     }
   };
 
@@ -85,40 +101,40 @@ export default function EditListingScreen({ route, navigation }: any) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>← {tr.back}</Text>
         </TouchableOpacity>
         
-        <Text style={styles.title}>Edit Listing</Text>
+        <Text style={styles.title}>{tr.editListing}</Text>
 
-        <Text style={styles.label}>Crop Name *</Text>
-        <TextInput style={styles.input} placeholder="e.g. Teff, Maize" value={cropName} onChangeText={setCropName} />
+        <Text style={styles.label}>{tr.cropNameLabel} *</Text>
+        <TextInput style={styles.input} placeholder={tr.cropNamePlaceholder} value={cropName} onChangeText={setCropName} />
 
-        <Text style={styles.label}>Quantity *</Text>
-        <TextInput style={styles.input} placeholder="e.g. 100" value={quantity} onChangeText={setQuantity} keyboardType="numeric" />
+        <Text style={styles.label}>{tr.quantityLabel} *</Text>
+        <TextInput style={styles.input} placeholder={tr.quantityPlaceholder} value={quantity} onChangeText={setQuantity} keyboardType="numeric" />
 
-        <Text style={styles.label}>Unit</Text>
-        <TextInput style={styles.input} placeholder="kg, quintal, ton" value={unit} onChangeText={setUnit} />
+        <Text style={styles.label}>{tr.unitLabel}</Text>
+        <TextInput style={styles.input} placeholder={tr.unitPlaceholder} value={unit} onChangeText={setUnit} />
 
-        <Text style={styles.label}>Price per unit (ETB) *</Text>
-        <TextInput style={styles.input} placeholder="e.g. 2500" value={price} onChangeText={setPrice} keyboardType="numeric" />
+        <Text style={styles.label}>{tr.pricePerUnitLabel} *</Text>
+        <TextInput style={styles.input} placeholder={tr.pricePlaceholder} value={price} onChangeText={setPrice} keyboardType="numeric" />
 
-        <Text style={styles.label}>Location</Text>
-        <TextInput style={styles.input} placeholder="e.g. Addis Ababa" value={location} onChangeText={setLocation} />
+        <Text style={styles.label}>{tr.locationLabel}</Text>
+        <TextInput style={styles.input} placeholder={tr.locationPlaceholder} value={location} onChangeText={setLocation} />
 
-        <Text style={styles.label}>Description</Text>
+        <Text style={styles.label}>{tr.descriptionLabel}</Text>
         <TextInput
           style={[styles.input, styles.textarea]}
-          placeholder="Additional details..."
+          placeholder={tr.descriptionPlaceholder}
           value={description}
           onChangeText={setDescription}
           multiline
           numberOfLines={3}
         />
 
-        <Text style={styles.label}>Listing Image</Text>
+        <Text style={styles.label}>{tr.listingImageLabel}</Text>
         <TouchableOpacity style={styles.imageButton} onPress={pickListingImage}>
           <Text style={styles.imageButtonText}>
-            {listingImage?.uri ? 'Change Image' : 'Choose Image'}
+            {listingImage?.uri ? tr.changeImage : tr.chooseImage}
           </Text>
         </TouchableOpacity>
         {listingImage?.uri ? (
@@ -126,7 +142,7 @@ export default function EditListingScreen({ route, navigation }: any) {
         ) : null}
 
         <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Update Listing</Text>}
+          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr.updateListing}</Text>}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -139,6 +155,7 @@ const styles = StyleSheet.create({
   backButton: { marginBottom: 16 },
   backText: { color: '#16a34a', fontSize: 16, fontWeight: '600' },
   title: { fontSize: 22, fontWeight: '700', color: '#111827', marginBottom: 20 },
+  errorText: { fontSize: 16, color: '#ef4444', textAlign: 'center', marginTop: 20 },
   label: { fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 6 },
   input: {
     backgroundColor: '#fff', borderWidth: 1, borderColor: '#e5e7eb',

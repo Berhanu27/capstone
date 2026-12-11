@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
 import Constants from 'expo-constants';
+import { testConnection } from '../lib/api';
 
 export default function ConnectionTestScreen() {
   const [testResults, setTestResults] = useState<string[]>([]);
@@ -20,19 +21,20 @@ export default function ConnectionTestScreen() {
     // Test 1: Check API URL configuration
     addResult(`API URL: ${API_URL}`);
 
-    // Test 2: Test basic connectivity
+    // Test 2: Test basic connectivity using the enhanced testConnection function
     try {
       addResult('Testing connection to backend...');
-      const response = await fetch(`${API_URL}/crops`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        addResult(`Connected! Found ${data.length} crops`);
+      const result = await testConnection();
+      
+      if (result.success) {
+        addResult(result.message);
+        addResult(`Status: ${result.details?.status || 'OK'}`);
+        addResult(`Crops found: ${result.details?.cropCount || 0}`);
       } else {
-        addResult(`Backend responded with status: ${response.status}`, true);
+        addResult(result.message, true);
+        if (result.details?.suggestion) {
+          addResult(`💡 ${result.details.suggestion}`, true);
+        }
       }
     } catch (error: any) {
       addResult(`Connection failed: ${error.message}`, true);

@@ -1,15 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, Modal } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, Modal, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../context/AppContext';
 import { Order, OrderMessage } from '../types';
 import { api } from '../lib/api';
 import { formatDateTime, safeDate } from '../lib/dateUtils';
+import { uploadToCloudinary, getPaymentUploadPreset } from '../lib/cloudinary';
+import t from '../lib/i18n';
 
 export default function OrderDetailScreen({ route, navigation }: any) {
   const insets = useSafeAreaInsets();
-  const { currentUser, updateOrder } = useApp();
+  const { currentUser, updateOrder, language } = useApp();
+  const tr = t[language];
   const { order } = route.params as { order: Order };
+  
+  // Safety check - if order is undefined, go back
+  if (!order) {
+    navigation.goBack();
+    return null;
+  }
   
   const [messages, setMessages] = useState<OrderMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -19,6 +29,10 @@ export default function OrderDetailScreen({ route, navigation }: any) {
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingMessageText, setEditingMessageText] = useState('');
   const [menuVisible, setMenuVisible] = useState<string | null>(null);
+  const [paymentScreenshot, setPaymentScreenshot] = useState<{ uri: string; name?: string; type?: string } | null>(
+    order.paymentScreenshotUrl ? { uri: order.paymentScreenshotUrl } : null
+  );
+  const [uploadingPayment, setUploadingPayment] = useState(false);
 
   const isBuyer = currentUser?.role === 'buyer';
   const isSeller = currentUser?.role === 'farmer' || currentUser?.role === 'cooperative';
@@ -198,6 +212,46 @@ export default function OrderDetailScreen({ route, navigation }: any) {
     );
   };
 
+  const pickPaymentScreenshot = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+      allowsEditing: true,
+    });
+
+    if (result.canceled || !result.assets?.length) return;
+    const asset = result.assets[0];
+    setPaymentScreenshot({
+      uri: asset.uri,
+      name: asset.fileName || 'payment.jpg',
+      type: asset.mimeType || 'image/jpeg',
+    });
+  };
+
+  const uploadPaymentScreenshot = async () => {
+    if (!paymentScreenshot || paymentScreenshot.uri.startsWith('http')) {
+      Alert.alert(tr.success, tr.paymentUploaded);
+      return;
+    }
+
+    setUploadingPayment(true);
+    try {
+      const imageUrl = await uploadToCloudinary(paymentScreenshot, getPaymentUploadPreset());
+      
+      await updateOrder(order.id, {
+        paymentScreenshotUrl: imageUrl,
+      });
+
+      Alert.alert(tr.success, tr.paymentUploadSuccess);
+      setPaymentScreenshot({ uri: imageUrl });
+    } catch (error) {
+      console.error('Payment screenshot upload failed', error);
+      Alert.alert(tr.error, tr.paymentUploadFailed);
+    } finally {
+      setUploadingPayment(false);
+    }
+  };
+
   const getStatusColor = (status: Order['status']) => {
     switch (status) {
       case 'pending': return '#f59e0b';
@@ -225,7 +279,7 @@ export default function OrderDetailScreen({ route, navigation }: any) {
         {/* Order Info */}
         <View style={styles.card}>
           <View style={styles.orderHeader}>
-            <Text style={styles.cropName}>{order.cropName}</Text>
+            <Text style={styles.cropName}>{order?.cropName || 'Product'}</Text>
             <View style={[styles.statusBadge, { backgroundColor: getStatusColor(order.status) }]}>
               <Text style={styles.statusText}>{order.status.toUpperCase()}</Text>
             </View>
@@ -278,6 +332,66 @@ export default function OrderDetailScreen({ route, navigation }: any) {
             </View>
           )}
         </View>
+
+        {/* Payment Screenshot Section - Only show for accepted orders */}
+        {order.status === 'accepted' && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>💳 {tr.paymentConfirmation}</Text>
+            
+            {paymentScreenshot?.uri ? (
+              <View>
+                <Text style={styles.paymentLabel}>
+                  {paymentScreenshot.uri.startsWith('http') ? tr.paymentUploaded : tr.paymentNotUploaded}
+                </Text>
+                <Image 
+                  source={{ uri: paymentScreenshot.uri }} 
+                  style={styles.paymentImage}
+                  resizeMode="contain"
+                />
+                {!paymentScreenshot.uri.startsWith('http') && isBuyer && (
+                  <TouchableOpacity
+                    style={[styles.button, styles.uploadButton]}
+                    onPress={uploadPaymentScreenshot}
+                    disabled={uploadingPayment}
+                  >
+                    <Text style={styles.buttonText}>
+                      {uploadingPayment ? tr.uploadingPayment : `📤 ${tr.uploadPaymentScreenshot}`}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {isBuyer && (
+                  <TouchableOpacity
+                    style={[styles.button, styles.changeButton]}
+                    onPress={pickPaymentScreenshot}
+                    disabled={uploadingPayment}
+                  >
+                    <Text style={styles.changeButtonText}>{tr.changeScreenshot}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : (
+              <View>
+                {isBuyer ? (
+                  <>
+                    <Text style={styles.paymentInfo}>
+                      {tr.paymentInfo}
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.button, styles.uploadButton]}
+                      onPress={pickPaymentScreenshot}
+                    >
+                      <Text style={styles.buttonText}>📷 {tr.selectPaymentScreenshot}</Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <Text style={styles.paymentInfo}>
+                    {tr.waitingForPayment}
+                  </Text>
+                )}
+              </View>
+            )}
+          </View>
+        )}
 
         {/* Seller Actions */}
         {isSeller && order.status === 'pending' && (
@@ -622,6 +736,40 @@ const styles = StyleSheet.create({
   },
   completeButton: {
     backgroundColor: '#6b7280',
+  },
+  uploadButton: {
+    backgroundColor: '#3b82f6',
+    marginTop: 12,
+  },
+  changeButton: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    marginTop: 8,
+  },
+  changeButtonText: {
+    color: '#374151',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  paymentLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 12,
+  },
+  paymentImage: {
+    width: '100%',
+    height: 300,
+    borderRadius: 8,
+    backgroundColor: '#f3f4f6',
+    marginBottom: 12,
+  },
+  paymentInfo: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginBottom: 16,
+    lineHeight: 20,
   },
   buttonText: {
     color: '#fff',

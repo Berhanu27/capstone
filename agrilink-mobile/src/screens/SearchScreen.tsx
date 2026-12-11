@@ -8,9 +8,9 @@ export default function SearchScreen({ navigation }: any) {
   const [query, setQuery] = useState('');
 
   const filtered = listings.filter(l =>
-    l.cropName.toLowerCase().includes(query.toLowerCase()) ||
-    l.location.toLowerCase().includes(query.toLowerCase()) ||
-    l.farmerName.toLowerCase().includes(query.toLowerCase())
+    l?.cropName?.toLowerCase().includes(query.toLowerCase()) ||
+    l?.location?.toLowerCase().includes(query.toLowerCase()) ||
+    l?.farmerName?.toLowerCase().includes(query.toLowerCase())
   );
 
   return (
@@ -31,9 +31,9 @@ export default function SearchScreen({ navigation }: any) {
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('ListingDetail', { listing: item })}>
             <View style={styles.cardLeft}>
-              <Text style={styles.cropName}>{item.cropName}</Text>
-              <Text style={styles.price}>ETB {item.pricePerUnit.toLocaleString()} / {item.unit}</Text>
-              <Text style={styles.meta}>{item.quantity} {item.unit} · {item.location}</Text>
+              <Text style={styles.cropName}>{item?.cropName || 'N/A'}</Text>
+              <Text style={styles.price}>ETB {item?.pricePerUnit?.toLocaleString() || '0'} / {item?.unit || 'kg'}</Text>
+              <Text style={styles.meta}>{item?.quantity || '0'} {item?.unit || 'kg'} · {item?.location || 'N/A'}</Text>
             </View>
             <Text style={styles.arrow}>›</Text>
           </TouchableOpacity>
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#fff', borderRadius: 10, padding: 14,
     flexDirection: 'row', alignItems: 'center',
-    elevation: 1, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 3,
+    elevation: 1, boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.04)',
   },
   cardLeft: { flex: 1 },
   cropName: { fontSize: 16, fontWeight: '600', color: '#111827' },

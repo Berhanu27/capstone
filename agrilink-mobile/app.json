@@ -40,7 +40,7 @@
       ]
     ],
     "extra": {
-      "apiUrl": "http://192.168.137.93:8080/api",
+      "apiUrl": "http://172.20.72.166:8080/api",
       "cloudinaryCloudName": "dnnmkd1ob",
       "cloudinaryUploadPreset": "agrilink_broadcast"
     }

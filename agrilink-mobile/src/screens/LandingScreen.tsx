@@ -1,59 +1,158 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, StatusBar, Dimensions, ScrollView, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image, Dimensions, Alert } from 'react-native';
 import { colors } from '../lib/theme';
 import { useApp } from '../context/AppContext';
 import t from '../lib/i18n';
-import { Listing, TransporterPublic } from '../types';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 const { width } = Dimensions.get('window');
-const HERO_HEIGHT = width * (9 / 16);
+const HERO_HEIGHT = width * 0.56; // Reduced a bit more from 0.67
 
 export default function LandingScreen({ navigation }: any) {
-  const { language, setLanguage, listings, transporters } = useApp();
+  const { listings, transporters } = useApp();
+  const { language } = useApp();
   const tr = t[language];
 
   const adminListings = listings.filter(l => l.farmerId === 'admin');
   const farmerListings = listings.filter(l => l.farmerId !== 'admin');
 
+  const stats = {
+    totalListings: listings.length,
+    adminProducts: adminListings.length,
+    farmerProducts: farmerListings.length,
+    transporters: transporters.length,
+  };
+
+  const menuItems = [
+    { id: 'admin', title: tr.adminProducts, subtitle: tr.adminSubtitle, icon: '📢', count: stats.adminProducts, screen: 'LandingAdminProducts', color: '#10b981' },
+    { id: 'featured', title: tr.featuredProduce, subtitle: tr.featuredSubtitle, icon: '🌾', count: stats.farmerProducts, screen: 'LandingFeaturedProducts', color: '#3b82f6' },
+    { id: 'transporters', title: tr.availableTransporters, subtitle: tr.transportersSubtitle, icon: '🚚', count: stats.transporters, screen: 'LandingTransporters', color: '#f59e0b' },
+    { id: 'how', title: tr.howItWorks, subtitle: 'Learn how AgriLink works', icon: '💡', screen: 'LandingHowItWorks', color: '#8b5cf6' },
+  ];
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
-
-      {/* Top bar with language switcher */}
-      <View style={styles.topBar}>
-        <View style={styles.logoRow}>
-          <Text style={styles.topLogo}>🌱 AgriLink</Text>
-        </View>
-        <View style={styles.langRow}>
-          {(['en','am','or'] as const).map(l => (
-            <TouchableOpacity key={l} onPress={() => setLanguage(l)}
-              style={[styles.langBtn, language === l && styles.langBtnActive]}>
-              <Text style={[styles.langText, language === l && styles.langTextActive]}>
-                {l === 'en' ? 'EN' : l === 'am' ? 'አማ' : 'OR'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-        {/* Hero */}
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Hero Section */}
         <View style={styles.heroContainer}>
-          <Image source={require('../../assets/hero.png')} style={styles.heroImage} resizeMode="contain" />
+          <Image source={require('../../assets/hero.png')} style={styles.heroImage} resizeMode="cover" />
           <View style={styles.heroOverlay}>
-            <View style={styles.badge}><Text style={styles.badgeText}>{tr.badge}</Text></View>
-            <Text style={styles.heroTitle}>{tr.heroTitle}</Text>
-            <Text style={styles.heroSubtitle}>{tr.heroSubtitle}</Text>
-            <View style={styles.trustRow}>
-              <TrustPill label={tr.verifiedUsers} />
-              <TrustPill label={tr.transparentPricing} />
-              <TrustPill label={tr.directContact} />
+            <View style={styles.heroContent}>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{tr.badge}</Text>
+              </View>
+              <Text style={styles.heroTitle}>🌱 AgriLink Ethiopia</Text>
+              <Text style={styles.heroSubtitle}>{tr.heroSubtitle}</Text>
+            </View>
+          </View>
+          <View style={styles.languageSwitcherContainer}>
+            <LanguageSwitcher />
+          </View>
+        </View>
+
+        {/* Stats Grid */}
+        <View style={styles.statsGrid}>
+          <View style={styles.statCard}>
+            <Text style={styles.statIcon}>📦</Text>
+            <Text style={styles.statValue}>{stats.totalListings || 0}</Text>
+            <Text style={styles.statLabel}>{tr.totalListings}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statIcon}>📢</Text>
+            <Text style={styles.statValue}>{stats.adminProducts || 0}</Text>
+            <Text style={styles.statLabel}>{tr.adminProducts}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statIcon}>🌾</Text>
+            <Text style={styles.statValue}>{stats.farmerProducts || 0}</Text>
+            <Text style={styles.statLabel}>{tr.farmerProducts}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statIcon}>🚚</Text>
+            <Text style={styles.statValue}>{stats.transporters || 0}</Text>
+            <Text style={styles.statLabel}>{tr.transporters}</Text>
+          </View>
+        </View>
+
+        {/* Trust Badge */}
+        <View style={styles.section}>
+          <View style={styles.trustBadge}>
+            <Text style={styles.trustIcon}>🛡️</Text>
+            <View style={styles.trustBody}>
+              <Text style={styles.trustTitle}>{tr.secureMarketplace}</Text>
+              <Text style={styles.trustSub}>{tr.secureSubtitle}</Text>
             </View>
           </View>
         </View>
 
-        {/* CTA */}
-        <View style={styles.cta}>
+        {/* Menu Items */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Explore</Text>
+          <View style={styles.menuGrid}>
+            {menuItems.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.menuItem, { borderLeftColor: item.color }]}
+                onPress={() => {
+                  // Navigate to detail screens showing actual data
+                  if (item.id === 'admin') {
+                    navigation.navigate(item.screen, { listings: adminListings });
+                  } else if (item.id === 'featured') {
+                    navigation.navigate(item.screen, { listings: farmerListings });
+                  } else if (item.id === 'transporters') {
+                    navigation.navigate(item.screen, { transporters });
+                  } else if (item.id === 'how') {
+                    navigation.navigate(item.screen);
+                  }
+                }}
+              >
+                <View style={styles.menuIconContainer}>
+                  <Text style={styles.menuIcon}>{item.icon}</Text>
+                </View>
+                <View style={styles.menuContent}>
+                  <Text style={styles.menuTitle}>{item.title}</Text>
+                  <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+                </View>
+                {item.count > 0 && (
+                  <View style={styles.menuBadge}>
+                    <Text style={styles.menuBadgeText}>{item.count}</Text>
+                  </View>
+                )}
+                <Text style={styles.menuArrow}>›</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* Get Started Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{tr.continueAs}</Text>
+          <View style={styles.rolesGrid}>
+            <TouchableOpacity style={styles.roleCard} onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.roleIcon}>🌾</Text>
+              <Text style={styles.roleTitle}>{tr.farmer}</Text>
+              <Text style={styles.roleDesc}>{tr.farmerDesc}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.roleCard} onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.roleIcon}>🛒</Text>
+              <Text style={styles.roleTitle}>{tr.buyer}</Text>
+              <Text style={styles.roleDesc}>{tr.buyerDesc}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.roleCard} onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.roleIcon}>🚚</Text>
+              <Text style={styles.roleTitle}>{tr.transporter}</Text>
+              <Text style={styles.roleDesc}>{tr.transporterDesc}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.roleCard} onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.roleIcon}>🤝</Text>
+              <Text style={styles.roleTitle}>{tr.cooperative}</Text>
+              <Text style={styles.roleDesc}>{tr.cooperativeDesc}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* CTA Buttons */}
+        <View style={styles.ctaSection}>
           <TouchableOpacity style={styles.btnPrimary} onPress={() => navigation.navigate('Register')}>
             <Text style={styles.btnPrimaryText}>{tr.getStarted}</Text>
           </TouchableOpacity>
@@ -62,68 +161,18 @@ export default function LandingScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        {/* Admin Products */}
-        <SectionCard title={tr.adminProducts} subtitle={tr.adminSubtitle} count={adminListings.length} countLabel={tr.items}>
-          {adminListings.length === 0
-            ? <Text style={styles.empty}>{tr.noAdminListings}</Text>
-            : adminListings.map(item => <ListingRow key={item.id} item={item} verifiedLabel={tr.verified} />)}
-        </SectionCard>
-
-        {/* Farmer Products */}
-        <SectionCard title={tr.featuredProduce} subtitle={tr.featuredSubtitle} count={farmerListings.length} countLabel={tr.items}>
-          {farmerListings.length === 0
-            ? <Text style={styles.empty}>{tr.noListings}</Text>
-            : farmerListings.map(item => <ListingRow key={item} item={item} showFarmer verifiedLabel={tr.verified} />)}
-        </SectionCard>
-
-        {/* How it works */}
-        <View style={styles.howSection}>
-          <Text style={styles.howTitle}>{tr.howItWorks}</Text>
-          <View style={styles.stepsRow}>
-            <Step icon="🌾" title={tr.farmersListProduce} desc={tr.farmersListDesc} />
-            <Step icon="🛒" title={tr.buyersFind} desc={tr.buyersDesc} />
-            <Step icon="🚚" title={tr.transportersDeliver} desc={tr.transportersDesc} />
-          </View>
-        </View>
-
-        {/* Transporters */}
-        <SectionCard title={tr.availableTransporters} subtitle={tr.transportersSubtitle} count={transporters.length} countLabel={tr.items}>
-          {transporters.length === 0
-            ? <Text style={styles.empty}>{tr.noTransporters}</Text>
-            : transporters.map(item => <TransporterRow key={item.id} item={item} verifiedLabel={tr.verified} />)}
-        </SectionCard>
-
-        {/* Trust section */}
-        <View style={styles.trustCard}>
-          <Text style={styles.trustIcon}>🛡️</Text>
-          <View style={styles.trustBody}>
-            <Text style={styles.trustTitle}>{tr.secureMarketplace}</Text>
-            <Text style={styles.trustSub}>{tr.secureSubtitle}</Text>
-            <View style={styles.trustPills}>
-              {[tr.verifiedUsers, tr.transparentPricing, tr.directContact].map(p => (
-                <View key={p} style={styles.trustPill}>
-                  <Text style={styles.trustPillText}>{p}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        </View>
-
-        {/* Role cards */}
-        <View style={styles.rolesSection}>
-          <Text style={styles.rolesTitle}>{tr.continueAs}</Text>
-          <Text style={styles.rolesSub}>{tr.chooseRole}</Text>
-          <View style={styles.rolesGrid}>
-            <RoleCard icon="🌾" title={tr.farmer} desc={tr.farmerDesc} onPress={() => navigation.navigate('Register')} />
-            <RoleCard icon="🛒" title={tr.buyer} desc={tr.buyerDesc} onPress={() => navigation.navigate('Register')} />
-            <RoleCard icon="🚚" title={tr.transporter} desc={tr.transporterDesc} onPress={() => navigation.navigate('Register')} />
-            <RoleCard icon="🤝" title={tr.cooperative} desc={tr.cooperativeDesc} onPress={() => navigation.navigate('Register')} />
-          </View>
-        </View>
-
         {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerLogo}>🌱 AgriLink Ethiopia</Text>
+          <Text style={styles.footerTagline}>Connecting Farmers to Markets</Text>
+          <View style={styles.footerDivider} />
+          <View style={styles.footerLinks}>
+            <Text style={styles.footerLink}>About</Text>
+            <Text style={styles.footerDot}>•</Text>
+            <Text style={styles.footerLink}>Contact</Text>
+            <Text style={styles.footerDot}>•</Text>
+            <Text style={styles.footerLink}>Privacy</Text>
+          </View>
           <Text style={styles.footerCopy}>© 2026 AgriLink Ethiopia. All rights reserved.</Text>
         </View>
       </ScrollView>
@@ -149,7 +198,7 @@ function ListingRow({ item, showFarmer, verifiedLabel }: { item: Listing; showFa
       </View>
       <View style={styles.rowBody}>
         <View style={styles.rowHeader}>
-          <Text style={styles.rowCrop}>{item.cropName}</Text>
+          <Text style={styles.rowCrop}>{item?.cropName || 'N/A'}</Text>
           <View style={[styles.statusBadge, item.status === 'active' ? styles.badgeGreen : styles.badgeGray]}>
             <Text style={[styles.badgeText, item.status === 'active' ? styles.badgeTextGreen : styles.badgeTextGray]}>
               {item.status}
@@ -268,198 +317,192 @@ function RoleCard({ icon, title, desc, onPress }: { icon: string; title: string;
   );
 }
 
-const shadow = {
-  textShadowColor: 'rgba(0,0,0,0.85)',
-  textShadowOffset: { width: 1, height: 1 },
-  textShadowRadius: 8,
-};
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-
-  topBar: {
-    backgroundColor: colors.primary, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingTop: 48, paddingBottom: 12,
+  
+  heroContainer: { 
+    width, 
+    height: HERO_HEIGHT, 
+    position: 'relative', 
+    backgroundColor: '#000' 
   },
-  logoRow: {},
-  topLogo: { fontSize: 18, fontWeight: '800', color: '#fff' },
-  langRow: { flexDirection: 'row', gap: 4, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 8, padding: 3 },
-  langBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  langBtnActive: { backgroundColor: '#fff' },
-  langText: { fontSize: 12, color: 'rgba(255,255,255,0.85)', fontWeight: '700' },
-  langTextActive: { color: colors.primary },
-
-  heroContainer: { width, height: HERO_HEIGHT, position: 'relative', backgroundColor: '#000' },
-  heroImage: { width, height: HERO_HEIGHT, position: 'absolute', top: 0, left: 0 },
+  heroImage: { 
+    width, 
+    height: HERO_HEIGHT, 
+    position: 'absolute', 
+    top: 0, 
+    left: 0 
+  },
   heroOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.12)',
-    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 20,
+  },
+  heroContent: {
+    alignItems: 'center',
   },
   badge: {
     backgroundColor: 'rgba(255,255,255,0.25)',
-    borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
-    marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.4)',
   },
-  badgeText: { color: '#fff', fontSize: 12, fontWeight: '600', ...shadow },
+  badgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+    textShadow: '0px 1px 3px rgba(0,0,0,0.75)',
+  },
   heroTitle: {
-    fontSize: 28, fontWeight: '800', color: '#fff',
-    textAlign: 'center', marginBottom: 8, lineHeight: 34, ...shadow,
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 8,
+    textShadow: '0px 2px 4px rgba(0,0,0,0.75)',
   },
   heroSubtitle: {
-    fontSize: 13, color: '#f0fdf4', textAlign: 'center',
-    lineHeight: 20, marginBottom: 14, ...shadow,
+    fontSize: 14,
+    color: '#f0fdf4',
+    textAlign: 'center',
+    lineHeight: 20,
+    textShadow: '0px 1px 3px rgba(0,0,0,0.75)',
   },
-  trustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
-  trustPillInline: {
-    backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+  languageSwitcherContainer: {
+    position: 'absolute',
+    top: 48,
+    right: 16,
   },
-  trustLabel: { color: '#fff', fontSize: 11, fontWeight: '600', ...shadow },
-
-  cta: { paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
+  
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 12, gap: 8 },
+  statCard: { width: '48%', backgroundColor: colors.card, borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+  statIcon: { fontSize: 32, marginBottom: 8 },
+  statValue: { fontSize: 24, fontWeight: '700', color: colors.foreground },
+  statLabel: { fontSize: 11, color: colors.mutedForeground, marginTop: 4 },
+  
+  section: { padding: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.foreground, marginBottom: 12 },
+  
+  trustBadge: {
+    flexDirection: 'row',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 12,
+    alignItems: 'center',
+    backgroundColor: '#f0fdf4',
+    borderColor: '#86efac',
+  },
+  trustIcon: { fontSize: 32 },
+  trustBody: { flex: 1 },
+  trustTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground },
+  trustSub: { fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
+  
+  menuGrid: { gap: 12 },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 4,
+    gap: 12,
+  },
+  menuIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuIcon: { fontSize: 24 },
+  menuContent: { flex: 1 },
+  menuTitle: { fontSize: 16, fontWeight: '700', color: colors.foreground, marginBottom: 2 },
+  menuSubtitle: { fontSize: 12, color: colors.mutedForeground },
+  menuBadge: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginRight: 8,
+    minWidth: 28,
+    alignItems: 'center',
+  },
+  menuBadgeText: { fontSize: 12, fontWeight: '700', color: '#fff' },
+  menuArrow: { fontSize: 24, color: colors.mutedForeground },
+  
+  rolesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  roleCard: {
+    width: '48%', 
+    backgroundColor: colors.card, 
+    borderRadius: 12, 
+    padding: 16,
+    borderWidth: 1, 
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  roleIcon: { fontSize: 32, marginBottom: 8 },
+  roleTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground, marginBottom: 4, textAlign: 'center' },
+  roleDesc: { fontSize: 12, color: colors.mutedForeground, textAlign: 'center', lineHeight: 16 },
+  
+  ctaSection: { padding: 16, gap: 12, marginBottom: 0 },
   btnPrimary: { backgroundColor: colors.primary, borderRadius: 12, padding: 16, alignItems: 'center' },
   btnPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   btnSecondary: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 12, padding: 16, alignItems: 'center' },
   btnSecondaryText: { color: colors.primary, fontSize: 15, fontWeight: '600' },
-
-  sectionCard: {
-    backgroundColor: colors.card, borderRadius: 14,
-    borderWidth: 1, borderColor: colors.border,
-    overflow: 'hidden', marginHorizontal: 12, marginBottom: 12,
-  },
-  sectionHeader: {
-    flexDirection: 'row', alignItems: 'flex-start',
-    justifyContent: 'space-between', padding: 14,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.foreground },
-  sectionSub: { fontSize: 11, color: colors.mutedForeground, marginTop: 2 },
-  countBadge: {
-    backgroundColor: colors.muted, borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 3,
-  },
-  countText: { fontSize: 11, color: colors.mutedForeground, fontWeight: '600' },
-
-  row: {
-    flexDirection: 'row', 
-    alignItems: 'flex-start',
-    paddingHorizontal: 14, 
-    paddingVertical: 12,
-    borderBottomWidth: 1, 
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background,
-  },
-  rowThumb: {
-    width: 56, 
-    height: 48, 
-    borderRadius: 8,
-    backgroundColor: colors.muted, 
+  
+  footer: {
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    padding: 24,
     alignItems: 'center',
-    justifyContent: 'center', 
-    overflow: 'hidden', 
-    marginRight: 12,
-    flexShrink: 0,
+    marginTop: 16,
   },
-  thumbImg: { width: '100%', height: '100%', resizeMode: 'cover' },
-  thumbEmoji: { fontSize: 20 },
-  rowBody: { flex: 1 },
-  rowHeader: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
-    marginBottom: 8 
-  },
-  rowCrop: { 
-    fontSize: 14, 
-    fontWeight: '700', 
-    color: colors.foreground,
-    flex: 1,
-    marginRight: 8,
-  },
-  rowDetail: { 
-    flexDirection: 'row', 
-    marginBottom: 4,
-    alignItems: 'center',
-  },
-  rowLabel: { 
-    fontSize: 11, 
-    color: colors.mutedForeground, 
-    fontWeight: '600',
-    width: 80,
-    textTransform: 'uppercase',
-  },
-  rowValue: { 
-    fontSize: 12, 
-    color: colors.foreground,
-    flex: 1,
-  },
-  rowPrice: { 
-    fontSize: 13, 
-    fontWeight: '700', 
+  footerLogo: {
+    fontSize: 20,
+    fontWeight: '800',
     color: colors.primary,
-    flex: 1,
+    marginBottom: 4,
   },
-  rowMeta: { fontSize: 11, color: colors.mutedForeground, marginTop: 1 },
-  rowRight: { alignItems: 'flex-end', gap: 4 },
-  rowUnit: { fontSize: 10, color: colors.mutedForeground },
-
-  statusBadge: { 
-    borderRadius: 12, 
-    paddingHorizontal: 8, 
-    paddingVertical: 3,
-    alignSelf: 'flex-start',
+  footerTagline: {
+    fontSize: 13,
+    color: colors.mutedForeground,
+    marginBottom: 16,
   },
-
-  badgeGreen: { backgroundColor: '#dcfce7' },
-  badgeGray: { backgroundColor: colors.muted },
-  badgeTextGreen: { fontSize: 9, fontWeight: '600', color: '#166534', textTransform: 'capitalize' },
-  badgeTextGray: { fontSize: 9, fontWeight: '600', color: colors.mutedForeground, textTransform: 'capitalize' },
-
-  empty: { padding: 16, textAlign: 'center', color: colors.mutedForeground, fontSize: 13 },
-
-  howSection: { backgroundColor: colors.muted, padding: 16, marginHorizontal: 12, marginBottom: 12, borderRadius: 14 },
-  howTitle: { fontSize: 16, fontWeight: '700', color: colors.foreground, textAlign: 'center', marginBottom: 16 },
-  stepsRow: { flexDirection: 'row', gap: 8 },
-  step: { flex: 1, alignItems: 'center' },
-  stepIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  stepEmoji: { fontSize: 18 },
-  stepTitle: { fontSize: 11, fontWeight: '700', color: colors.foreground, textAlign: 'center', marginBottom: 2 },
-  stepDesc: { fontSize: 10, color: colors.mutedForeground, textAlign: 'center' },
-
-  trustCard: {
-    backgroundColor: colors.card, borderRadius: 14,
-    borderWidth: 1, borderColor: colors.border,
-    padding: 16, flexDirection: 'row', gap: 12, marginHorizontal: 12, marginBottom: 12,
+  footerDivider: {
+    width: 60,
+    height: 2,
+    backgroundColor: colors.border,
+    borderRadius: 1,
+    marginBottom: 16,
   },
-  trustIcon: { fontSize: 36 },
-  trustBody: { flex: 1 },
-  trustTitle: { fontSize: 14, fontWeight: '700', color: colors.foreground, marginBottom: 4 },
-  trustSub: { fontSize: 12, color: colors.mutedForeground, marginBottom: 10 },
-  trustPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  trustPill: {
-    backgroundColor: colors.muted, borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 3,
+  footerLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
   },
-  trustPillText: { fontSize: 11, color: colors.primary, fontWeight: '600' },
-
-  rolesSection: { padding: 16, marginBottom: 12 },
-  rolesTitle: { fontSize: 16, fontWeight: '700', color: colors.foreground, textAlign: 'center', marginBottom: 4 },
-  rolesSub: { fontSize: 12, color: colors.mutedForeground, textAlign: 'center', marginBottom: 14 },
-  rolesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  roleCard: {
-    width: '47%', backgroundColor: colors.card, borderRadius: 12, padding: 14,
-    borderWidth: 1, borderColor: colors.border,
+  footerLink: {
+    fontSize: 13,
+    color: colors.foreground,
+    fontWeight: '600',
   },
-  roleIcon: { fontSize: 28, marginBottom: 6 },
-  roleTitle: { fontSize: 13, fontWeight: '700', color: colors.foreground, marginBottom: 3 },
-  roleDesc: { fontSize: 11, color: colors.mutedForeground },
-
-  footer: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, padding: 20, alignItems: 'center', marginBottom: 12 },
-  footerLogo: { fontSize: 15, fontWeight: '700', color: colors.primary, marginBottom: 4 },
-  footerCopy: { fontSize: 11, color: colors.mutedForeground },
+  footerDot: {
+    fontSize: 13,
+    color: colors.mutedForeground,
+  },
+  footerCopy: {
+    fontSize: 11,
+    color: colors.mutedForeground,
+    textAlign: 'center',
+  },
 });

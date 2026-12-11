@@ -46,10 +46,33 @@ export function safeDate(date: Date | string | number | null | undefined): Date 
   if (!date) return new Date();
   
   try {
-    const dateObj = date instanceof Date ? date : new Date(date);
+    // If it's already a Date object, check if it's valid
+    if (date instanceof Date) {
+      if (isNaN(date.getTime())) {
+        return new Date();
+      }
+      return date;
+    }
+    
+    // If it's a number, check if it's 0 or negative (invalid timestamp)
+    if (typeof date === 'number' && date <= 0) {
+      return new Date();
+    }
+    
+    // If it's a string, check if it's empty or invalid
+    if (typeof date === 'string' && (!date.trim() || date === 'null' || date === 'undefined')) {
+      return new Date();
+    }
+    
+    const dateObj = new Date(date);
     
     // Check if date is valid
     if (isNaN(dateObj.getTime())) {
+      return new Date();
+    }
+    
+    // Check if date is before 2000 (likely invalid data)
+    if (dateObj.getFullYear() < 2000) {
       return new Date();
     }
     

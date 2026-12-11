@@ -19,6 +19,10 @@ export function getVehicleUploadPreset(): string {
   return CLOUDINARY_UPLOAD_PRESET;
 }
 
+export function getPaymentUploadPreset(): string {
+  return CLOUDINARY_UPLOAD_PRESET;
+}
+
 export async function uploadToCloudinary(
   image: { uri: string; name?: string; type?: string },
   uploadPreset?: string,

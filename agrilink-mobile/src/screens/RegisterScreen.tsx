@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Image,
   ActivityIndicator, Alert, ScrollView, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../context/AppContext';
 import { colors } from '../lib/theme';
@@ -16,17 +17,17 @@ const REGIONS = [
   'Sidama', 'SNNPR', 'Somali', 'Tigray',
 ];
 
-const ROLES: { value: UserRole; label: string; icon: string }[] = [
-  { value: 'farmer', label: 'Farmer', icon: '🌾' },
-  { value: 'buyer', label: 'Buyer', icon: '🛒' },
-  { value: 'transporter', label: 'Transporter', icon: '🚚' },
-  { value: 'cooperative', label: 'Cooperative', icon: '🤝' },
-];
-
 export default function RegisterScreen({ navigation }: any) {
   const { register, language } = useApp();
   const tr = t[language];
   const [loading, setLoading] = useState(false);
+
+  const ROLES: { value: UserRole; label: string; icon: string }[] = [
+    { value: 'farmer', label: tr.farmer, icon: '🌾' },
+    { value: 'buyer', label: tr.buyer, icon: '🛒' },
+    { value: 'transporter', label: tr.transporter, icon: '🚚' },
+    { value: 'cooperative', label: tr.cooperative, icon: '🤝' },
+  ];
   const [vehicleImage, setVehicleImage] = useState<{ uri: string; name?: string; type?: string } | null>(null);
 
   const pickVehicleImage = async () => {
@@ -44,7 +45,7 @@ export default function RegisterScreen({ navigation }: any) {
     });
   };
   const [formData, setFormData] = useState({
-    name: '', phone: '', nationalId: '', region: '',
+    name: '', phone: '', email: '', nationalId: '', region: '',
     role: 'farmer' as UserRole, password: '', confirmPassword: '',
     vehicleType: '', vehicleCapacity: '', cooperativeName: '',
   });
@@ -53,8 +54,8 @@ export default function RegisterScreen({ navigation }: any) {
     setFormData(prev => ({ ...prev, [field]: value }));
 
   const handleSubmit = async () => {
-    if (!formData.name || !formData.phone || !formData.region || !formData.password) {
-      Alert.alert('Error', tr.fillRequired); return;
+    if (!formData.name || !formData.phone || !formData.region || !formData.password || !formData.nationalId) {
+      Alert.alert('Error', 'Please fill all required fields'); return;
     }
     if (formData.password !== formData.confirmPassword) {
       Alert.alert('Error', tr.passwordMismatch); return;
@@ -77,15 +78,24 @@ export default function RegisterScreen({ navigation }: any) {
 
     const success = await register({
       name: formData.name, phone: formData.phone,
+      email: formData.email || undefined,
       role: formData.role, region: formData.region,
-      nationalId: formData.nationalId || undefined,
+      nationalId: formData.nationalId,
       vehicleType: formData.vehicleType || undefined,
       vehicleCapacity: formData.vehicleCapacity || undefined,
       vehicleImageUrl,
       cooperativeName: formData.cooperativeName || undefined,
     }, formData.password);
     setLoading(false);
-    if (!success) Alert.alert(tr.registrationFailed, tr.fillRequired);
+    if (success) {
+      if (formData.role === 'transporter') {
+        Alert.alert('Success', 'Registration submitted. Awaiting approval.');
+      } else {
+        Alert.alert('Success', 'Registration successful!');
+      }
+    } else {
+      Alert.alert(tr.registrationFailed, tr.fillRequired);
+    }
   };
 
   return (
@@ -136,23 +146,47 @@ export default function RegisterScreen({ navigation }: any) {
             value={formData.phone} onChangeText={v => set('phone', v)}
             placeholder="+251911234567" keyboardType="phone-pad" />
 
-          <Field label={tr.nationalId} icon="🪪"
-            value={formData.nationalId} onChangeText={v => set('nationalId', v)}
-            placeholder={tr.nationalId} />
+          <View style={styles.field}>
+            <Text style={styles.label}>📧 {tr.emailOptional}</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="your-email@example.com"
+              placeholderTextColor={colors.mutedForeground}
+              value={formData.email}
+              onChangeText={v => set('email', v)}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <Text style={styles.helperText}>{tr.emailHelper}</Text>
+          </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>{tr.region}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.regionScroll}>
-              {REGIONS.map(r => (
-                <TouchableOpacity
-                  key={r}
-                  style={[styles.regionChip, formData.region === r && styles.regionChipActive]}
-                  onPress={() => set('region', r)}
-                >
-                  <Text style={[styles.regionText, formData.region === r && styles.regionTextActive]}>{r}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            <Text style={styles.label}>🪪 {tr.nationalId} *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={tr.nationalId}
+              placeholderTextColor={colors.mutedForeground}
+              value={formData.nationalId}
+              onChangeText={v => set('nationalId', v)}
+              autoCapitalize="none"
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>📍 {tr.region} *</Text>
+            <View style={styles.pickerContainer}>
+              <Picker
+                selectedValue={formData.region}
+                onValueChange={(value) => set('region', value)}
+                style={styles.picker}
+                dropdownIconColor={colors.foreground}
+              >
+                <Picker.Item label={tr.selectRegion} value="" />
+                {REGIONS.map(r => (
+                  <Picker.Item key={r} label={r} value={r} />
+                ))}
+              </Picker>
+            </View>
           </View>
 
           {/* Transporter fields */}
@@ -178,11 +212,11 @@ export default function RegisterScreen({ navigation }: any) {
 
           <Field label={tr.password} icon="🔒"
             value={formData.password} onChangeText={v => set('password', v)}
-            placeholder="Min 6 characters" secureTextEntry />
+            placeholder={tr.passwordPlaceholder} secureTextEntry />
 
           <Field label={tr.confirmPassword} icon="🔒"
             value={formData.confirmPassword} onChangeText={v => set('confirmPassword', v)}
-            placeholder={tr.confirmPassword} secureTextEntry />
+            placeholder={tr.confirmPasswordPlaceholder} secureTextEntry />
 
           <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr.register}</Text>}
@@ -280,4 +314,19 @@ const styles = StyleSheet.create({
   loginRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16 },
   loginPrompt: { color: colors.mutedForeground, fontSize: 14 },
   loginLink: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  helperText: { fontSize: 11, color: colors.mutedForeground, marginTop: 4 },
+  pickerContainer: {
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    height: 48,
+    justifyContent: 'center',
+    paddingTop: Platform.OS === 'android' ? 2 : 0,
+    paddingBottom: Platform.OS === 'android' ? 6 : 0,
+  },
+  picker: {
+    color: colors.foreground,
+    height: 48,
+  },
 });

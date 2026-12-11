@@ -9,6 +9,11 @@ import { useApp } from '../context/AppContext';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import LandingScreen from '../screens/LandingScreen';
+import LandingProductsScreen from '../screens/LandingProductsScreen';
+import LandingProductDetailScreen from '../screens/LandingProductDetailScreen';
+import LandingTransportersScreen from '../screens/LandingTransportersScreen';
+import LandingTransporterDetailScreen from '../screens/LandingTransporterDetailScreen';
+import LandingHowItWorksScreen from '../screens/LandingHowItWorksScreen';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import AddListingScreen from '../screens/AddListingScreen';
@@ -23,6 +28,14 @@ import AdminVerificationsScreen from '../screens/AdminVerificationsScreen';
 import AdminUsersScreen from '../screens/AdminUsersScreen';
 import AdminBroadcastsScreen from '../screens/AdminBroadcastsScreen';
 import AdminListingsScreen from '../screens/AdminListingsScreen';
+import FarmerListingsScreen from '../screens/FarmerListingsScreen';
+import FarmerOrdersScreen from '../screens/FarmerOrdersScreen';
+import FarmerPricesScreen from '../screens/FarmerPricesScreen';
+import BuyerTransportScreen from '../screens/BuyerTransportScreen';
+import BuyerSavedScreen from '../screens/BuyerSavedScreen';
+import CooperativeListingsScreen from '../screens/CooperativeListingsScreen';
+import CooperativeMembersScreen from '../screens/CooperativeMembersScreen';
+import TransporterRequestsScreen from '../screens/TransporterRequestsScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -66,6 +79,12 @@ function AuthStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Landing" component={LandingScreen} />
+      <Stack.Screen name="LandingAdminProducts" component={LandingProductsScreen} initialParams={{ title: 'Admin Products' }} />
+      <Stack.Screen name="LandingFeaturedProducts" component={LandingProductsScreen} initialParams={{ title: 'Featured Products' }} />
+      <Stack.Screen name="LandingProductDetail" component={LandingProductDetailScreen} />
+      <Stack.Screen name="LandingTransporters" component={LandingTransportersScreen} />
+      <Stack.Screen name="LandingTransporterDetail" component={LandingTransporterDetailScreen} />
+      <Stack.Screen name="LandingHowItWorks" component={LandingHowItWorksScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
     </Stack.Navigator>
@@ -84,6 +103,16 @@ function AppStack() {
       <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
       <Stack.Screen name="AdminBroadcasts" component={AdminBroadcastsScreen} />
       <Stack.Screen name="AdminListings" component={AdminListingsScreen} />
+      <Stack.Screen name="FarmerListings" component={FarmerListingsScreen} />
+      <Stack.Screen name="FarmerOrders" component={FarmerOrdersScreen} />
+      <Stack.Screen name="FarmerPrices" component={FarmerPricesScreen} />
+      <Stack.Screen name="BuyerTransport" component={BuyerTransportScreen} />
+      <Stack.Screen name="BuyerSaved" component={BuyerSavedScreen} />
+      <Stack.Screen name="CooperativeListings" component={CooperativeListingsScreen} />
+      <Stack.Screen name="CooperativeMembers" component={CooperativeMembersScreen} />
+      <Stack.Screen name="TransporterRequests" component={TransporterRequestsScreen} />
+      <Stack.Screen name="TransporterHistory" component={TransporterRequestsScreen} />
+      <Stack.Screen name="TransporterEarnings" component={TransporterRequestsScreen} />
       <Stack.Screen name="ConnectionTest" component={ConnectionTestScreen} />
     </Stack.Navigator>
   );

@@ -6,9 +6,11 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../context/AppContext';
 import { getListingUploadPreset, uploadToCloudinary } from '../lib/cloudinary';
+import t from '../lib/i18n';
 
 export default function AddListingScreen({ navigation }: any) {
-  const { currentUser, addListing } = useApp();
+  const { currentUser, addListing, language } = useApp();
+  const tr = t[language];
   const [cropName, setCropName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('kg');
@@ -35,7 +37,7 @@ export default function AddListingScreen({ navigation }: any) {
 
   const handleSubmit = async () => {
     if (!cropName.trim() || !quantity.trim() || !price.trim()) {
-      Alert.alert('Error', 'Crop name, quantity and price are required');
+      Alert.alert(tr.error, tr.cropQuantityPriceRequired);
       return;
     }
     if (!currentUser) return;
@@ -48,7 +50,7 @@ export default function AddListingScreen({ navigation }: any) {
       }
     } catch (error) {
       console.error('Listing image upload failed', error);
-      Alert.alert('Error', 'Image upload failed. Please try again.');
+      Alert.alert(tr.error, tr.imageUploadFailed);
       setLoading(false);
       return;
     }
@@ -73,52 +75,52 @@ export default function AddListingScreen({ navigation }: any) {
     setLoading(false);
 
     if (success) {
-      Alert.alert('Success', 'Listing added!', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      Alert.alert(tr.success, tr.listingAdded, [{ text: 'OK', onPress: () => navigation.goBack() }]);
     } else {
-      Alert.alert('Error', 'Failed to add listing. Please try again.');
+      Alert.alert(tr.error, tr.failedToAddListing);
     }
   };
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Add Listing</Text>
+        <Text style={styles.title}>{tr.addListing}</Text>
 
-        <Text style={styles.label}>Crop Name *</Text>
-        <TextInput style={styles.input} placeholder="e.g. Teff, Maize" value={cropName} onChangeText={setCropName} />
+        <Text style={styles.label}>{tr.cropNameLabel} *</Text>
+        <TextInput style={styles.input} placeholder={tr.cropNamePlaceholder} value={cropName} onChangeText={setCropName} />
 
-        <Text style={styles.label}>Quantity *</Text>
-        <TextInput style={styles.input} placeholder="e.g. 100" value={quantity} onChangeText={setQuantity} keyboardType="numeric" />
+        <Text style={styles.label}>{tr.quantityLabel} *</Text>
+        <TextInput style={styles.input} placeholder={tr.quantityPlaceholder} value={quantity} onChangeText={setQuantity} keyboardType="numeric" />
 
-        <Text style={styles.label}>Unit</Text>
-        <TextInput style={styles.input} placeholder="kg, quintal, ton" value={unit} onChangeText={setUnit} />
+        <Text style={styles.label}>{tr.unitLabel}</Text>
+        <TextInput style={styles.input} placeholder={tr.unitPlaceholder} value={unit} onChangeText={setUnit} />
 
-        <Text style={styles.label}>Price per unit (ETB) *</Text>
-        <TextInput style={styles.input} placeholder="e.g. 2500" value={price} onChangeText={setPrice} keyboardType="numeric" />
+        <Text style={styles.label}>{tr.pricePerUnitLabel} *</Text>
+        <TextInput style={styles.input} placeholder={tr.pricePlaceholder} value={price} onChangeText={setPrice} keyboardType="numeric" />
 
-        <Text style={styles.label}>Location</Text>
-        <TextInput style={styles.input} placeholder="e.g. Addis Ababa" value={location} onChangeText={setLocation} />
+        <Text style={styles.label}>{tr.locationLabel}</Text>
+        <TextInput style={styles.input} placeholder={tr.locationPlaceholder} value={location} onChangeText={setLocation} />
 
-        <Text style={styles.label}>Description</Text>
+        <Text style={styles.label}>{tr.descriptionLabel}</Text>
         <TextInput
           style={[styles.input, styles.textarea]}
-          placeholder="Additional details..."
+          placeholder={tr.descriptionPlaceholder}
           value={description}
           onChangeText={setDescription}
           multiline
           numberOfLines={3}
         />
 
-        <Text style={styles.label}>Listing Image</Text>
+        <Text style={styles.label}>{tr.listingImageLabel}</Text>
         <TouchableOpacity style={styles.imageButton} onPress={pickListingImage}>
-          <Text style={styles.imageButtonText}>Choose Image</Text>
+          <Text style={styles.imageButtonText}>{tr.chooseImage}</Text>
         </TouchableOpacity>
         {listingImage?.uri ? (
           <Image source={{ uri: listingImage.uri }} style={styles.imagePreview} />
         ) : null}
 
         <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Post Listing</Text>}
+          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr.postListing}</Text>}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

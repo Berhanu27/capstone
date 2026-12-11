@@ -77,7 +77,7 @@ export default function OrdersScreen({ navigation }: any) {
               )}
               
               <View style={styles.orderHeader}>
-                <Text style={styles.cropName}>{order.cropName}</Text>
+                <Text style={styles.cropName}>{order?.cropName || 'Product'}</Text>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(order.status) }]}>
                   <Text style={styles.statusText}>{getStatusLabel(order.status)}</Text>
                 </View>

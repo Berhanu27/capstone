@@ -1,15 +1,62 @@
 import * as SecureStore from 'expo-secure-store';
-
-// For USB cable (physical device): 192.168.137.1 is your PC's USB/hotspot adapter IP
-// Change this if your network setup changes (run `ipconfig` to verify)
-// You can also set this in your environment or app.json
 import Constants from 'expo-constants';
 
+// API URL configuration - loaded from app.json
+// Common IP addresses:
+// - 192.168.1.xxx (home Wi-Fi)
+// - 10.0.0.xxx (some networks)
+// - 192.168.137.1 (mobile hotspot)
+// - 10.0.2.2 (Android emulator)
+// - localhost (iOS simulator)
 const API_URL = Constants.expoConfig?.extra?.apiUrl || 'http://192.168.137.1:8080/api';
 
 // Debug: Log the API URL being used
 console.log('🔗 AgriLink API URL:', API_URL);
 console.log('📱 Using Expo Config:', Constants.expoConfig?.extra);
+
+// Helper function to test connectivity
+export async function testConnection(): Promise<{
+  success: boolean;
+  message: string;
+  details?: any;
+}> {
+  try {
+    const response = await fetch(`${API_URL}/crops`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return {
+        success: true,
+        message: `Connected successfully! Found ${data.length} crops.`,
+        details: { cropCount: data.length, status: response.status },
+      };
+    } else {
+      return {
+        success: false,
+        message: `Backend responded with status ${response.status}`,
+        details: { status: response.status, statusText: response.statusText },
+      };
+    }
+  } catch (error: any) {
+    let errorMessage = error.message || 'Unknown error';
+    let suggestion = '';
+
+    if (errorMessage.includes('Network request failed')) {
+      suggestion = 'Check: 1) Backend running? 2) Correct IP? 3) Same network? 4) Firewall?';
+    } else if (errorMessage.includes('Timeout')) {
+      suggestion = 'Request timed out. Check network latency or backend performance.';
+    }
+
+    return {
+      success: false,
+      message: `Connection failed: ${errorMessage}`,
+      details: { error: errorMessage, suggestion },
+    };
+  }
+}
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {

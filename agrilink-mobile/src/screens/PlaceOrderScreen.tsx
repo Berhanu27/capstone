@@ -25,7 +25,7 @@ export default function PlaceOrderScreen({ route, navigation }: any) {
       const success = await createOrder({
         sellerId: listing.farmerId,
         listingId: listing.id,
-        cropName: listing.cropName,
+        cropName: listing?.cropName || 'Product',
         requestedQuantity: requestedQuantity.trim(),
         unit: listing.unit,
         offeredPrice: offeredPrice ? Number(offeredPrice) : undefined,
@@ -64,19 +64,19 @@ export default function PlaceOrderScreen({ route, navigation }: any) {
           <Text style={styles.sectionTitle}>Listing Details</Text>
           <View style={styles.infoRow}>
             <Text style={styles.label}>Crop:</Text>
-            <Text style={styles.value}>{listing.cropName}</Text>
+            <Text style={styles.value}>{listing?.cropName || 'N/A'}</Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.label}>Available:</Text>
-            <Text style={styles.value}>{listing.quantity} {listing.unit}</Text>
+            <Text style={styles.value}>{listing?.quantity || '0'} {listing?.unit || 'kg'}</Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.label}>Price:</Text>
-            <Text style={styles.priceValue}>ETB {listing.pricePerUnit.toLocaleString()} / {listing.unit}</Text>
+            <Text style={styles.priceValue}>ETB {listing?.pricePerUnit?.toLocaleString() || '0'} / {listing?.unit || 'kg'}</Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.label}>Seller:</Text>
-            <Text style={styles.value}>{listing.farmerName}</Text>
+            <Text style={styles.value}>{listing?.farmerName || 'N/A'}</Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.label}>Location:</Text>
